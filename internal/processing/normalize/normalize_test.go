@@ -105,3 +105,34 @@ func TestURL_NoHostIsAnError(t *testing.T) {
 		t.Fatal("expected an error for a URL with no host")
 	}
 }
+
+func TestURL_PrivateSuffixTreatedAsDomain(t *testing.T) {
+	n, err := URL("https://it.com")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if n.Domain != "it.com" || n.Subdomain != "" || n.Suffix != "com" {
+		t.Errorf("got Domain=%q Subdomain=%q Suffix=%q, want Domain=%q Subdomain=%q Suffix=%q",
+			n.Domain, n.Subdomain, n.Suffix, "it.com", "", "com")
+	}
+
+	sub, err := URL("https://sub.it.com")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if sub.Domain != "it.com" || sub.Subdomain != "sub" || sub.Suffix != "com" {
+		t.Errorf("got Domain=%q Subdomain=%q Suffix=%q, want Domain=%q Subdomain=%q Suffix=%q",
+			sub.Domain, sub.Subdomain, sub.Suffix, "it.com", "sub", "com")
+	}
+}
+
+func TestURL_SingleLabelHostHasNoDomainParts(t *testing.T) {
+	n, err := URL("http://localhost:8080")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if n.Domain != "" || n.Subdomain != "" || n.Suffix != "" {
+		t.Errorf("got Domain=%q Subdomain=%q Suffix=%q, want all empty for single-label host",
+			n.Domain, n.Subdomain, n.Suffix)
+	}
+}

@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"golang.org/x/net/publicsuffix"
+	"github.com/weppos/publicsuffix-go/publicsuffix"
 )
 
 // Normalized is the result of normalizing a raw URL string.
@@ -61,25 +61,20 @@ func URL(raw string) (Normalized, error) {
 		return result, nil // IP-address host: no domain/subdomain/suffix.
 	}
 
-	suffix, icann := publicsuffix.PublicSuffix(host)
-	if !icann && suffix == host {
-		// Unknown/private suffix with nothing registered under it -
-		// leave domain/subdomain empty rather than guess.
-		return result, nil
-	}
-	result.Suffix = suffix
-
-	registrable, err := publicsuffix.EffectiveTLDPlusOne(host)
+	domainName, err := publicsuffix.ParseFromListWithOptions(publicsuffix.DefaultList, host, &publicsuffix.FindOptions{
+		IgnorePrivate: true,
+	})
 	if err != nil {
-		// No registrable domain under the public suffix list for this
-		// host (e.g. the host is itself exactly the suffix).
+		// Unregistrable host (e.g. single-label host like "localhost") -
+		// leave domain/subdomain/suffix empty rather than fail normalization.
 		return result, nil
 	}
-	result.Domain = registrable
 
-	if sub := strings.TrimSuffix(host, "."+registrable); sub != host && sub != "" {
-		result.Subdomain = sub
+	result.Suffix = domainName.TLD
+	if domainName.SLD != "" {
+		result.Domain = domainName.SLD + "." + domainName.TLD
 	}
+	result.Subdomain = domainName.TRD
 
 	return result, nil
 }
