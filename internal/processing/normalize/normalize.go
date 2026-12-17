@@ -74,9 +74,16 @@ func URL(raw string) (Normalized, error) {
 	if domainName.SLD != "" {
 		result.Domain = domainName.SLD + "." + domainName.TLD
 	}
-	result.Subdomain = domainName.TRD
+	result.Subdomain = stripWWWPrefix(domainName.TRD)
 
 	return result, nil
+}
+
+func stripWWWPrefix(subdomain string) string {
+	if subdomain == "www" {
+		return ""
+	}
+	return strings.TrimPrefix(subdomain, "www.")
 }
 
 func isDefaultPort(scheme, port string) bool {

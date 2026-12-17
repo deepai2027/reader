@@ -70,8 +70,8 @@ func TestURL_MultiPartSuffix(t *testing.T) {
 	if n.Domain != "example.co.uk" {
 		t.Errorf("Domain = %q, want %q", n.Domain, "example.co.uk")
 	}
-	if n.Subdomain != "www" {
-		t.Errorf("Subdomain = %q, want %q", n.Subdomain, "www")
+	if n.Subdomain != "" {
+		t.Errorf("Subdomain = %q, want empty (www prefix excluded)", n.Subdomain)
 	}
 	if n.Suffix != "co.uk" {
 		t.Errorf("Suffix = %q, want %q", n.Suffix, "co.uk")
@@ -134,5 +134,31 @@ func TestURL_SingleLabelHostHasNoDomainParts(t *testing.T) {
 	if n.Domain != "" || n.Subdomain != "" || n.Suffix != "" {
 		t.Errorf("got Domain=%q Subdomain=%q Suffix=%q, want all empty for single-label host",
 			n.Domain, n.Subdomain, n.Suffix)
+	}
+}
+
+func TestURL_WWWExcludedFromSubdomain(t *testing.T) {
+	cases := []struct {
+		raw       string
+		wantURL   string
+		domain    string
+		subdomain string
+		suffix    string
+	}{
+		{"https://www.google.com", "https://www.google.com", "google.com", "", "com"},
+		{"https://www.api.google.com", "https://www.api.google.com", "google.com", "api", "com"},
+		{"https://www2.google.com", "https://www2.google.com", "google.com", "www2", "com"},
+		{"https://api.www.google.com", "https://api.www.google.com", "google.com", "api.www", "com"},
+	}
+	for _, tc := range cases {
+		n, err := URL(tc.raw)
+		if err != nil {
+			t.Fatalf("URL(%q) unexpected error: %v", tc.raw, err)
+		}
+		if n.URL != tc.wantURL || n.Domain != tc.domain || n.Subdomain != tc.subdomain || n.Suffix != tc.suffix {
+			t.Errorf("URL(%q) = {URL:%q Domain:%q Subdomain:%q Suffix:%q}, want {URL:%q Domain:%q Subdomain:%q Suffix:%q}",
+				tc.raw, n.URL, n.Domain, n.Subdomain, n.Suffix,
+				tc.wantURL, tc.domain, tc.subdomain, tc.suffix)
+		}
 	}
 }

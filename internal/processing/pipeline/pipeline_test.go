@@ -219,8 +219,8 @@ func TestProcessFile_NormalizationEdgeCases(t *testing.T) {
 		t.Errorf("userC record = %+v, want empty Domain/Suffix for an IP host", r)
 	}
 
-	// userD's host has a multi-part public suffix.
-	if r, ok := byUsername["userD"]; !ok || r.Domain != "example.co.uk" || r.Subdomain != "www" || r.Suffix != "co.uk" {
-		t.Errorf("userD record = %+v, want Domain=example.co.uk Subdomain=www Suffix=co.uk", r)
+	// userD's host has a multi-part public suffix (with leading www excluded from Subdomain).
+	if r, ok := byUsername["userD"]; !ok || r.Domain != "example.co.uk" || r.Subdomain != "" || r.Suffix != "co.uk" {
+		t.Errorf("userD record = %+v, want Domain=example.co.uk Subdomain=\"\" Suffix=co.uk", r)
 	}
 }
